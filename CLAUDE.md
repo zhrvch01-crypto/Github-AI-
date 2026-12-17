@@ -56,6 +56,8 @@ Guidance for Claude Code (and humans) working in this repository.
 │   ├── App.jsx                 # routes, footer
 │   ├── index.css               # Tailwind entry
 │   └── main.jsx                # React entry point
+├── scripts/
+│   └── seed-sample-data.mjs    # `npm run seed`: sample employees + 16 sample use cases (anon key only)
 ├── supabase/
 │   └── migrations/             # SQL migrations: tables, RLS policies, triggers, seed data
 ├── .env.example                # env variable names, no values
@@ -168,6 +170,18 @@ Other scripts:
 - `npm run build`: production build into `dist/`
 - `npm run preview`: serve the production build locally
 - `npm run lint`: run oxlint
+- `npm run seed`: add sample data (see below)
+
+## Sample data
+
+`npm run seed` (`scripts/seed-sample-data.mjs`) fills the database with sample data so the dashboard has numbers. It uses only the anon key from `.env` and supabase-js, like the app, so everything goes through RLS and the triggers. It refuses to run with a `service_role` or secret key.
+
+1. Logs in, or signs up, `sample1@test.com` and `sample2@test.com` (password `test1234`, names "Sample Employee One" / "Sample Employee Two").
+2. As each of them inserts their sample use cases: 16 in total, across all 5 departments (ids looked up by name) and all 5 AI tools, 1–8 hours per week. Inserts send no `status` or `manager_comment`, so they start as `Idea`.
+3. Logs in as the demo manager (`DEMO_MANAGER_EMAIL` / `DEMO_MANAGER_PASSWORD` from `.env` if set, otherwise the demo account on the login page) and sets `status` and `manager_comment`: 9 In use, 3 Testing, 2 Rejected, 2 stay Idea. The demo manager must already have role `manager`.
+4. Prints the totals the dashboard should show.
+
+It is safe to run again: titles an employee already has are skipped, and use cases a manager already reviewed are not changed. With only the sample data the dashboard shows 35 h saved per week (In use), Idea 2 / Testing 3 / In use 9 / Rejected 2, and IT 15, Sales 8, HR 5, Marketing 5, Finance 2 hours by department.
 
 ## Rules
 
