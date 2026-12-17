@@ -7,6 +7,7 @@ import { AppLayout } from './components/AppLayout'
 import { Footer } from './components/Footer'
 import { LoginPage } from './pages/LoginPage'
 import { MyUseCasesPage } from './pages/MyUseCasesPage'
+import { ReviewPage } from './pages/ReviewPage'
 import { SignupPage } from './pages/SignupPage'
 
 function App() {
@@ -29,7 +30,7 @@ function App() {
 
                   {/* Only for managers; others go to /my-use-cases */}
                   <Route element={<ManagerRoute />}>
-                    <Route path="/review" element={<p>Review</p>} />
+                    <Route path="/review" element={<ReviewPage />} />
                     <Route path="/dashboard" element={<p>Dashboard</p>} />
                   </Route>
                 </Route>
