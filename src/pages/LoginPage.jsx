@@ -5,14 +5,14 @@ import { AuthCard, FormError, buttonClass, inputClass } from '../components/Auth
 import { supabase } from '../lib/supabase'
 
 // ============================================================================
-// DEMO MANAGER ACCOUNT — PLACEHOLDER, NOT FILLED IN YET
-// Fill in the demo manager's email and password here. They are shown on the
-// login page so testers can log in as a manager.
+// DEMO MANAGER ACCOUNT
+// Shown on the login page so testers can log in as a manager.
+// The account must exist in Supabase Auth and have role 'manager' in profiles.
 // This ends up in the public JavaScript bundle: only use a throwaway demo
 // account, never a real person's password.
 // ============================================================================
-const DEMO_MANAGER_EMAIL = ''
-const DEMO_MANAGER_PASSWORD = ''
+const DEMO_MANAGER_EMAIL = 'demo.manager@example.com'
+const DEMO_MANAGER_PASSWORD = 'DemoManager2026'
 
 export function LoginPage() {
   const [email, setEmail] = useState('')
@@ -98,7 +98,7 @@ export function LoginPage() {
         </button>
       </form>
 
-      {/* Demo manager account — placeholder, values are set at the top of this file */}
+      {/* Demo manager account — values are set at the top of this file */}
       <section className="mt-6 rounded-md border border-dashed border-slate-300 bg-slate-50 p-4 text-sm">
         <h2 className="font-medium text-slate-900">Demo manager account</h2>
         {demoFilledIn ? (

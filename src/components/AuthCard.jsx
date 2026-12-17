@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 // Centered card used by the login and sign-up pages.
 export function AuthCard({ title, children, footer }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12">
+    <main className="flex flex-1 items-center justify-center px-4 py-12">
       <div className="w-full max-w-sm">
         <div className="rounded-xl border border-slate-200 bg-white p-8 shadow-sm">
           <h1 className="mb-6 text-2xl font-semibold text-slate-900">{title}</h1>

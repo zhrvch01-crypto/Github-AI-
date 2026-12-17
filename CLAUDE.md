@@ -18,24 +18,42 @@ Guidance for Claude Code (and humans) working in this repository.
 ├── public/
 │   ├── _redirects        # Netlify SPA fallback
 │   └── favicon.svg
+├── .claude/
+│   └── skills/
+│       └── new-dashboard-card/SKILL.md  # how to add a dashboard number (conventions + steps)
 ├── src/
 │   ├── auth/
-│   │   ├── AuthContext.js      # React context for the session
-│   │   ├── AuthProvider.jsx    # loads the session, follows auth changes, exposes `loading`
-│   │   ├── useAuth.js          # hook: { session, user, loading }
+│   │   ├── AuthContext.js      # React context for session and profile
+│   │   ├── AuthProvider.jsx    # loads the session and profile, follows auth changes, exposes `loading`
+│   │   ├── useAuth.js          # hook: { session, user, profile, isManager, loading }
 │   │   ├── ProtectedRoute.jsx  # logged-in only; visitors go to /login
 │   │   ├── GuestRoute.jsx      # logged-out only; users go to /my-use-cases
+│   │   ├── ManagerRoute.jsx    # managers only; others go to /my-use-cases
 │   │   └── authErrors.js       # Supabase Auth errors → readable messages
 │   ├── components/
+│   │   ├── AppLayout.jsx       # logged-in layout: TopNav + page
+│   │   ├── TopNav.jsx          # My use cases, Review + Dashboard (managers only), Log out
+│   │   ├── Footer.jsx          # GitHub link, shown on every page
 │   │   ├── AuthCard.jsx        # card layout, error box and form styles for auth pages
+│   │   ├── UseCaseForm.jsx     # create / edit form for a use case
+│   │   ├── StatusBadge.jsx     # coloured status label
 │   │   └── FullPageLoader.jsx  # spinner shown while the session is checked
+│   ├── dashboard/
+│   │   ├── metrics.js          # DASHBOARD_COLUMNS + pure functions rows → numbers
+│   │   ├── StatCard.jsx        # one big number
+│   │   └── TableCard.jsx       # label / value table
 │   ├── lib/
-│   │   └── supabase.js         # shared Supabase client (anon key from env)
+│   │   ├── supabase.js         # shared Supabase client (anon key from env)
+│   │   ├── constants.js        # STATUSES, AI_TOOLS, REPO_URL, formatHours()
+│   │   ├── useCaseForm.js      # form helpers: toPayload() whitelists the columns employees may send
+│   │   └── useDepartments.js   # hook: loads departments for dropdowns
 │   ├── pages/
-│   │   ├── LoginPage.jsx       # /login (demo manager placeholder at the top of the file)
+│   │   ├── LoginPage.jsx       # /login (demo manager constants at the top of the file)
 │   │   ├── SignupPage.jsx      # /signup
-│   │   └── MyUseCasesPage.jsx  # /my-use-cases
-│   ├── App.jsx                 # routes
+│   │   ├── MyUseCasesPage.jsx  # /my-use-cases
+│   │   ├── ReviewPage.jsx      # /review
+│   │   └── DashboardPage.jsx   # /dashboard
+│   ├── App.jsx                 # routes, footer
 │   ├── index.css               # Tailwind entry
 │   └── main.jsx                # React entry point
 ├── supabase/
@@ -50,19 +68,39 @@ Guidance for Claude Code (and humans) working in this repository.
 
 | path | who | what |
 |---|---|---|
-| `/login` | logged-out only | email + password login; logged-in users are redirected to `/my-use-cases` |
+| `/login` | logged-out only | email + password login, demo manager account; logged-in users are redirected to `/my-use-cases` |
 | `/signup` | logged-out only | full name, email, password; logged-in users are redirected to `/my-use-cases` |
-| `/my-use-cases` | logged-in only | placeholder heading and Log out button; visitors are redirected to `/login` |
+| `/my-use-cases` | logged-in | the user's own use cases: list (newest first), create, edit, delete; visitors are redirected to `/login` |
+| `/review` | managers | all use cases with author and department, filters by status and department, edit status and comment |
+| `/dashboard` | managers | total hours (In use), use cases per status, hours by department (In use), most used AI tools |
 | anything else | everyone | redirected to `/my-use-cases` (and from there to `/login` if logged out) |
+
+Non-managers who open `/review` or `/dashboard` are redirected to `/my-use-cases`. Logged-in pages share `TopNav`; every page has the `Footer`.
+
+## Use cases in the app
+
+- **Employee screens never send `status` or `manager_comment`.** Inserts and updates from `/my-use-cases` go through `toPayload()` in `src/lib/useCaseForm.js`, which only sends `title`, `problem`, `ai_tool`, `department_id` and `hours_saved_per_week`. Inserts send no `user_id` either; the database fills in `auth.uid()` and status `Idea`.
+- `/my-use-cases` always filters on `user_id`, because managers can read every use case through RLS.
+- The Review page updates send only `status` and `manager_comment` (empty comment → `null`).
+- Embeds use explicit foreign key hints: `profiles!use_cases_user_id_fkey(full_name)`, `departments!use_cases_department_id_fkey(name)`.
+- Updates and deletes add `.select('id')` so that a change blocked by RLS (0 rows) shows an error instead of failing silently.
+- `STATUSES` and `AI_TOOLS` in `src/lib/constants.js` must match the CHECK constraints in the migration.
+
+## Dashboard
+
+- `DashboardPage` loads all use cases once (`DASHBOARD_COLUMNS`) and computes every card on the client with the pure functions in `src/dashboard/metrics.js`, rendered with `StatCard` or `TableCard`.
+- Hour totals count only status `In use`, and the card label says so. "Most used AI tools" counts all statuses and lists every tool.
+- To add a card, follow `.claude/skills/new-dashboard-card/SKILL.md`.
 
 ## Authentication
 
 - Supabase Auth with email and password. Email confirmation is turned off, so sign-up logs the user in immediately.
 - Sign-up passes the name as `options.data.full_name`; the `handle_new_user()` trigger saves it to `profiles.full_name` with role `employee`. Department is not asked on sign-up, because only logged-in users can read departments.
 - After login or sign-up, `GuestRoute` does the redirect to `/my-use-cases`; the pages don't navigate themselves.
-- While `loading` is true (session not checked yet) both route guards show `FullPageLoader`, so a refresh never flashes the login page.
-- Route guards only control what the browser shows. Data access is protected by RLS in the database.
-- The demo manager email and password are constants at the top of `src/pages/LoginPage.jsx`, empty for now. They end up in the public bundle, so only use a throwaway demo account.
+- `AuthProvider` also loads the user's profile (`full_name`, `role`, `department_id`). `isManager` is `profile.role === 'manager'`.
+- While `loading` is true (session or profile not loaded yet) the route guards show `FullPageLoader`, so a refresh never flashes the login page or the wrong nav links.
+- Route guards and `isManager` only control what the browser shows. Data access is protected by RLS and triggers in the database.
+- Demo manager account: `demo.manager@example.com` / `DemoManager2026`, constants at the top of `src/pages/LoginPage.jsx`. The account must exist in Supabase Auth with role `manager` in `profiles`. They end up in the public bundle, so only use a throwaway demo account.
 
 ## Database (Supabase)
 
