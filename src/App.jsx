@@ -5,6 +5,7 @@ import { ManagerRoute } from './auth/ManagerRoute'
 import { ProtectedRoute } from './auth/ProtectedRoute'
 import { AppLayout } from './components/AppLayout'
 import { Footer } from './components/Footer'
+import { DashboardPage } from './pages/DashboardPage'
 import { LoginPage } from './pages/LoginPage'
 import { MyUseCasesPage } from './pages/MyUseCasesPage'
 import { ReviewPage } from './pages/ReviewPage'
@@ -31,7 +32,7 @@ function App() {
                   {/* Only for managers; others go to /my-use-cases */}
                   <Route element={<ManagerRoute />}>
                     <Route path="/review" element={<ReviewPage />} />
-                    <Route path="/dashboard" element={<p>Dashboard</p>} />
+                    <Route path="/dashboard" element={<DashboardPage />} />
                   </Route>
                 </Route>
               </Route>
