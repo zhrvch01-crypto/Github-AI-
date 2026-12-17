@@ -46,7 +46,7 @@ Guidance for Claude Code (and humans) working in this repository.
 │   │   ├── supabase.js         # shared Supabase client (anon key from env)
 │   │   ├── constants.js        # STATUSES, AI_TOOLS, REPO_URL, formatHours()
 │   │   ├── useCaseForm.js      # form helpers: toPayload() whitelists the columns employees may send
-│   │   └── useDepartments.js   # hook: loads departments for dropdowns
+│   │   └── useDepartments.js   # hook: loads departments for dropdowns (works before login)
 │   ├── pages/
 │   │   ├── LoginPage.jsx       # /login (demo manager constants at the top of the file)
 │   │   ├── SignupPage.jsx      # /signup
@@ -71,7 +71,7 @@ Guidance for Claude Code (and humans) working in this repository.
 | path | who | what |
 |---|---|---|
 | `/login` | logged-out only | email + password login, demo manager account; logged-in users are redirected to `/my-use-cases` |
-| `/signup` | logged-out only | full name, email, password; logged-in users are redirected to `/my-use-cases` |
+| `/signup` | logged-out only | full name, department (required dropdown), email, password; logged-in users are redirected to `/my-use-cases` |
 | `/my-use-cases` | logged-in | the user's own use cases: list (newest first), create, edit, delete; visitors are redirected to `/login` |
 | `/review` | managers | all use cases with author and department, filters by status and department, edit status and comment |
 | `/dashboard` | managers | total hours (In use), use cases per status, hours by department (In use), most used AI tools |
@@ -97,7 +97,7 @@ Non-managers who open `/review` or `/dashboard` are redirected to `/my-use-cases
 ## Authentication
 
 - Supabase Auth with email and password. Email confirmation is turned off, so sign-up logs the user in immediately.
-- Sign-up passes the name as `options.data.full_name`; the `handle_new_user()` trigger saves it to `profiles.full_name` with role `employee`. Department is not asked on sign-up, because only logged-in users can read departments.
+- Sign-up sends `options.data.full_name` and `options.data.department_id` (required dropdown). The `handle_new_user()` trigger saves them to `profiles.full_name` and `profiles.department_id`, always with role `employee`. Sign-up data comes from the browser, so `department_id` is only saved if it is a valid uuid of an existing department; otherwise it is `NULL`. Any `role` in the sign-up data is ignored.
 - After login or sign-up, `GuestRoute` does the redirect to `/my-use-cases`; the pages don't navigate themselves.
 - `AuthProvider` also loads the user's profile (`full_name`, `role`, `department_id`). `isManager` is `profile.role === 'manager'`.
 - While `loading` is true (session or profile not loaded yet) the route guards show `FullPageLoader`, so a refresh never flashes the login page or the wrong nav links.
@@ -107,6 +107,11 @@ Non-managers who open `/review` or `/dashboard` are redirected to `/my-use-cases
 ## Database (Supabase)
 
 The schema is defined in `supabase/migrations/`. Change the database only through a new migration file, never by editing an applied one.
+
+Migrations, in the order they must be applied:
+
+1. `20261217180000_create_database_schema.sql`: tables, RLS policies, triggers, `is_manager()`, seed departments.
+2. `20261217200000_signup_department.sql`: logged-out visitors can read `departments`; `handle_new_user()` also saves a valid `department_id` from the sign-up data.
 
 ### `departments`
 
@@ -126,7 +131,7 @@ One row per user, created automatically at sign-up by the `on_auth_user_created`
 |---|---|---|
 | `id` | uuid, PK | references `auth.users(id)`, cascade delete |
 | `full_name` | text | taken from sign-up metadata `full_name` |
-| `department_id` | uuid | references `departments(id)`, nullable |
+| `department_id` | uuid | references `departments(id)`, nullable; taken from sign-up metadata `department_id` if it is a valid, existing department |
 | `role` | text, not null | `employee` (default) or `manager` |
 | `created_at`, `updated_at` | timestamptz | `updated_at` set automatically on every update |
 
@@ -147,8 +152,8 @@ One row per user, created automatically at sign-up by the `on_auth_user_created`
 
 ### Access rules (enforced by RLS and triggers)
 
-- RLS is enabled on every table. Logged-out visitors (`anon`) can read nothing.
-- **departments:** every logged-in user can read them; nobody can change them from the app.
+- RLS is enabled on every table. Logged-out visitors (`anon`) can read only `departments` (for the sign-up dropdown), nothing else.
+- **departments:** everyone, logged in or not, can read them; nobody can change them from the app.
 - **profiles:** users read and edit only their own profile; managers read all profiles. New profiles are always `employee`, and nobody can change a role from the app (trigger `prevent_role_change`). Roles are changed in the Supabase dashboard or SQL editor.
 - **use_cases:** employees read, create, edit and delete only their own. Managers read all, and update `status` and `manager_comment` on anyone's. Managers can edit their own use cases fully, including status.
 - Trigger `guard_use_case_changes`: forces employee inserts to `status = 'Idea'` and an empty `manager_comment`; blocks employees from changing `status` or `manager_comment`; blocks managers from changing anything but those two on other people's rows; blocks changes to `id`, `user_id` and `created_at`.
