@@ -28,14 +28,14 @@ The rules are enforced in the database with Row Level Security and triggers, not
 - [Supabase](https://supabase.com/): Postgres database, Auth and Row Level Security, used through `supabase-js`
 - [Netlify](https://www.netlify.com/): hosting (`public/_redirects` sends every route to the app)
 
-## Demo manager login
+## Demo manager account
 
-The login page shows a demo manager account you can use to try the Review and Dashboard pages:
+Below the login form, the login page has a **Demo manager account** box you can use to try the Review and Dashboard pages. It shows:
 
 - **Email:** `demo.manager@example.com`
 - **Password:** `DemoManager2026`
 
-Click **Fill in demo account** on the login page to use it. This is a public demo account; don't store anything private in it.
+Click **Fill in demo account** to put these into the login form, then click **Log in**. This is a public demo account; don't store anything private in it.
 
 ## Run it locally
 
