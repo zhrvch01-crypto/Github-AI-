@@ -1,6 +1,12 @@
 import { useEffect, useState } from 'react'
 import { FormError } from '../components/AuthCard'
-import { DASHBOARD_COLUMNS, countByStatus, hoursByDepartmentInUse, totalHoursInUse } from '../dashboard/metrics'
+import {
+  DASHBOARD_COLUMNS,
+  aiToolUsage,
+  countByStatus,
+  hoursByDepartmentInUse,
+  totalHoursInUse,
+} from '../dashboard/metrics'
 import { StatCard } from '../dashboard/StatCard'
 import { TableCard } from '../dashboard/TableCard'
 import { formatHours } from '../lib/constants'
@@ -60,6 +66,14 @@ export function DashboardPage() {
             rows={hoursByDepartmentInUse(rows)}
             formatValue={formatHours}
             emptyText="No use cases are In use yet."
+          />
+
+          <TableCard
+            title="Most used AI tools"
+            note="Number of use cases per tool, all statuses."
+            labelHeader="AI tool"
+            valueHeader="Use cases"
+            rows={aiToolUsage(rows)}
           />
         </div>
       )}

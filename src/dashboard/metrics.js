@@ -2,7 +2,7 @@
 // Each takes the rows loaded by DashboardPage (see DASHBOARD_COLUMNS) and
 // returns either a number (for StatCard) or [{ label, value }] (for TableCard).
 // No Supabase calls here, so every metric is easy to read and test.
-import { STATUSES } from '../lib/constants'
+import { AI_TOOLS, STATUSES } from '../lib/constants'
 
 export const DASHBOARD_COLUMNS =
   'id, status, ai_tool, hours_saved_per_week, ' + 'department:departments!use_cases_department_id_fkey(name)'
@@ -41,4 +41,13 @@ export function hoursByDepartmentInUse(rows) {
     totals.set(name, (totals.get(name) ?? 0) + hours(row))
   }
   return [...totals].map(([label, value]) => ({ label, value })).sort(byValueThenLabel)
+}
+
+// Number of use cases per AI tool, all statuses, most used first.
+// Every tool is listed, including tools with zero use cases.
+export function aiToolUsage(rows) {
+  return AI_TOOLS.map((tool) => ({
+    label: tool,
+    value: rows.filter((row) => row.ai_tool === tool).length,
+  })).sort(byValueThenLabel)
 }
