@@ -30,6 +30,8 @@ export function AuthProvider({ children }) {
       if (!active) return
       setSession(newSession)
       setSessionLoading(false)
+      // Logged out: forget the old profile so the next login loads it fresh.
+      if (!newSession) setProfileState({ userId: null, data: null })
     })
 
     return () => {
@@ -41,12 +43,7 @@ export function AuthProvider({ children }) {
   const userId = session?.user?.id ?? null
 
   useEffect(() => {
-    if (!supabase) return
-    if (!userId) {
-      // Logged out: forget the old profile so the next login loads it fresh.
-      setProfileState({ userId: null, data: null })
-      return
-    }
+    if (!supabase || !userId) return
 
     let active = true
 
