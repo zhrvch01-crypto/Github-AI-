@@ -8,6 +8,7 @@ Guidance for Claude Code (and humans) working in this repository.
 - **React**: UI library (JavaScript/JSX, no TypeScript)
 - **Tailwind CSS v4**: styling, loaded through the `@tailwindcss/vite` plugin. There is no `tailwind.config.js`; `src/index.css` contains `@import "tailwindcss";`
 - **supabase-js**: database, auth and API client
+- **react-router-dom**: client-side routing (`BrowserRouter`)
 - **Netlify**: hosting. `public/_redirects` (`/* /index.html 200`) sends every route to the SPA.
 
 ## Folder structure
@@ -18,18 +19,50 @@ Guidance for Claude Code (and humans) working in this repository.
 │   ├── _redirects        # Netlify SPA fallback
 │   └── favicon.svg
 ├── src/
+│   ├── auth/
+│   │   ├── AuthContext.js      # React context for the session
+│   │   ├── AuthProvider.jsx    # loads the session, follows auth changes, exposes `loading`
+│   │   ├── useAuth.js          # hook: { session, user, loading }
+│   │   ├── ProtectedRoute.jsx  # logged-in only; visitors go to /login
+│   │   ├── GuestRoute.jsx      # logged-out only; users go to /my-use-cases
+│   │   └── authErrors.js       # Supabase Auth errors → readable messages
+│   ├── components/
+│   │   ├── AuthCard.jsx        # card layout, error box and form styles for auth pages
+│   │   └── FullPageLoader.jsx  # spinner shown while the session is checked
 │   ├── lib/
-│   │   └── supabase.js   # shared Supabase client (anon key from env)
-│   ├── App.jsx           # root component
-│   ├── index.css         # Tailwind entry
-│   └── main.jsx          # React entry point
+│   │   └── supabase.js         # shared Supabase client (anon key from env)
+│   ├── pages/
+│   │   ├── LoginPage.jsx       # /login (demo manager placeholder at the top of the file)
+│   │   ├── SignupPage.jsx      # /signup
+│   │   └── MyUseCasesPage.jsx  # /my-use-cases
+│   ├── App.jsx                 # routes
+│   ├── index.css               # Tailwind entry
+│   └── main.jsx                # React entry point
 ├── supabase/
-│   └── migrations/       # SQL migrations: tables, RLS policies, triggers, seed data
-├── .env.example          # env variable names, no values
+│   └── migrations/             # SQL migrations: tables, RLS policies, triggers, seed data
+├── .env.example                # env variable names, no values
 ├── index.html
 ├── vite.config.js
 └── package.json
 ```
+
+## Routes
+
+| path | who | what |
+|---|---|---|
+| `/login` | logged-out only | email + password login; logged-in users are redirected to `/my-use-cases` |
+| `/signup` | logged-out only | full name, email, password; logged-in users are redirected to `/my-use-cases` |
+| `/my-use-cases` | logged-in only | placeholder heading and Log out button; visitors are redirected to `/login` |
+| anything else | everyone | redirected to `/my-use-cases` (and from there to `/login` if logged out) |
+
+## Authentication
+
+- Supabase Auth with email and password. Email confirmation is turned off, so sign-up logs the user in immediately.
+- Sign-up passes the name as `options.data.full_name`; the `handle_new_user()` trigger saves it to `profiles.full_name` with role `employee`. Department is not asked on sign-up, because only logged-in users can read departments.
+- After login or sign-up, `GuestRoute` does the redirect to `/my-use-cases`; the pages don't navigate themselves.
+- While `loading` is true (session not checked yet) both route guards show `FullPageLoader`, so a refresh never flashes the login page.
+- Route guards only control what the browser shows. Data access is protected by RLS in the database.
+- The demo manager email and password are constants at the top of `src/pages/LoginPage.jsx`, empty for now. They end up in the public bundle, so only use a throwaway demo account.
 
 ## Database (Supabase)
 
